@@ -4,19 +4,37 @@
     "slug": "alignpro",
     "version": "1.0.0",
     "orientation": "default",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.alignpro.app"
     },
     "android": {
-      "package": "com.alignpro.app"
+      "package": "com.alignpro.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B3F75"
+      }
     },
     "plugins": [
       "expo-status-bar",
       "expo-sqlite",
       "expo-sharing",
-      "expo-localization"
-    ]
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B3F75",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0C111D"
+          }
+        }
+      ]
+    ],
+    "icon": "./assets/icon.png"
   }
 }

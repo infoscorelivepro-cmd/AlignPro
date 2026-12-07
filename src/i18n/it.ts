@@ -88,6 +88,17 @@ const it = {
       'Tolleranze indicative per {{rpm}} giri/min (giunti flessibili corti): offset ottimo ≤ {{offEx}}, accettabile ≤ {{offAcc}}; angolarità ottima ≤ {{angEx}}, accettabile ≤ {{angAcc}}. I valori del costruttore hanno la precedenza.',
     report: 'Genera report',
   },
+  chart: {
+    up: 'più alta',
+    down: 'più bassa',
+    side9: 'verso ore 9',
+    side3: 'verso ore 3',
+    stationary: 'Macchina fissa',
+    movable: 'Macchina mobile',
+    feet: 'Piedi',
+    scaleNote: 'Scala verticale esagerata per rendere visibile lo scostamento.',
+    a11y: 'Grafico della posizione della macchina mobile, piano {{plane}}',
+  },
   feet: {
     none: 'nessuna correzione',
     addShims: 'aggiungere {{value}} di spessori',

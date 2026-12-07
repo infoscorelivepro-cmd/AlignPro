@@ -1,4 +1,4 @@
-import { NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, type Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
@@ -15,13 +15,23 @@ import ResultsScreen from './src/screens/ResultsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import { SettingsProvider } from './src/settings/SettingsContext';
 import { DATABASE_NAME, migrate, type Db } from './src/storage/db';
+import { useTheme } from './src/ui/theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function RootNavigator() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   return (
-    <Stack.Navigator initialRouteName="Home">
+    <Stack.Navigator
+      initialRouteName="Home"
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.surface },
+        headerTintColor: colors.primary,
+        headerTitleStyle: { color: colors.text, fontSize: 18, fontWeight: '600' },
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
       <Stack.Screen name="Home" component={HomeScreen} options={{ title: t('nav.home') }} />
       <Stack.Screen
         name="MachineEdit"
@@ -49,11 +59,28 @@ function RootNavigator() {
   );
 }
 
+function useNavigationTheme(): Theme {
+  const { dark, colors } = useTheme();
+  const base = dark ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.surface,
+      text: colors.text,
+      border: colors.border,
+    },
+  };
+}
+
 export default function App() {
+  const navigationTheme = useNavigationTheme();
   return (
     <SQLiteProvider databaseName={DATABASE_NAME} onInit={(db) => migrate(db as unknown as Db)}>
       <SettingsProvider>
-        <NavigationContainer>
+        <NavigationContainer theme={navigationTheme}>
           <StatusBar style="auto" />
           <RootNavigator />
         </NavigationContainer>

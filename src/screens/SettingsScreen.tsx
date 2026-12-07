@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { UnitSystem } from '../features/units/units';
 import { LANGUAGE_NAMES, LANGUAGES } from '../i18n';
 import { useSettings } from '../settings/SettingsContext';
 import type { LanguagePreference } from '../storage/settings';
+import { Screen, SectionLabel } from '../ui/components';
+import { radius, spacing, TOUCH, type, useTheme } from '../ui/theme';
 
 type Option<T> = { value: T; label: string; hint?: string };
 
@@ -19,25 +21,43 @@ function Choice<T extends string>({
   onSelect: (value: T) => void;
   testPrefix: string;
 }) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.group}>
+    <View
+      style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      accessibilityRole="radiogroup"
+    >
       {options.map((o, i) => {
         const active = o.value === selected;
         return (
-          <TouchableOpacity
+          <Pressable
             key={o.value}
             testID={`${testPrefix}-${o.value}`}
             accessibilityRole="radio"
             accessibilityState={{ selected: active }}
-            style={[styles.option, i > 0 ? styles.optionBorder : null]}
+            style={({ pressed }) => [
+              styles.option,
+              i > 0 ? [styles.optionBorder, { borderColor: colors.border }] : null,
+              active ? { backgroundColor: colors.primarySoft } : null,
+              pressed ? styles.pressed : null,
+            ]}
             onPress={() => onSelect(o.value)}
           >
             <View style={styles.optionText}>
-              <Text style={styles.optionLabel}>{o.label}</Text>
-              {o.hint ? <Text style={styles.optionHint}>{o.hint}</Text> : null}
+              <Text style={[type.body, styles.optionLabel, { color: colors.text }]}>{o.label}</Text>
+              {o.hint ? (
+                <Text style={[type.small, { color: colors.textMuted }]}>{o.hint}</Text>
+              ) : null}
             </View>
-            <Text style={styles.check}>{active ? '✓' : ''}</Text>
-          </TouchableOpacity>
+            <View
+              style={[
+                styles.radio,
+                { borderColor: active ? colors.primary : colors.border },
+              ]}
+            >
+              {active ? <View style={[styles.radioDot, { backgroundColor: colors.primary }]} /> : null}
+            </View>
+          </Pressable>
         );
       })}
     </View>
@@ -46,6 +66,7 @@ function Choice<T extends string>({
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const { language, units, setLanguage, setUnits } = useSettings();
 
   const languageOptions: Option<LanguagePreference>[] = [
@@ -58,37 +79,45 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.section}>{t('settings.language')}</Text>
+    <Screen>
+      <SectionLabel>{t('settings.language')}</SectionLabel>
       <Choice
         testPrefix="language"
         options={languageOptions}
         selected={language}
         onSelect={setLanguage}
       />
-      <Text style={styles.section}>{t('settings.units')}</Text>
+      <SectionLabel>{t('settings.units')}</SectionLabel>
       <Choice testPrefix="units" options={unitOptions} selected={units} onSelect={setUnits} />
-      <Text style={styles.note}>{t('settings.unitsNote')}</Text>
-    </ScrollView>
+      <Text style={[type.small, styles.note, { color: colors.textMuted }]}>
+        {t('settings.unitsNote')}
+      </Text>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20 },
-  section: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#666',
-    textTransform: 'uppercase',
-    marginTop: 16,
-    marginBottom: 6,
+  group: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: TOUCH + 8,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
   },
-  group: { backgroundColor: '#F4F6F8', borderRadius: 10, overflow: 'hidden' },
-  option: { flexDirection: 'row', alignItems: 'center', padding: 14 },
-  optionBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#ccc' },
+  optionBorder: { borderTopWidth: StyleSheet.hairlineWidth },
   optionText: { flex: 1 },
-  optionLabel: { fontSize: 16 },
-  optionHint: { fontSize: 13, color: '#666', marginTop: 2 },
-  check: { fontSize: 18, color: '#007AFF', width: 24, textAlign: 'right' },
-  note: { marginTop: 12, color: '#666', fontSize: 13 },
+  optionLabel: { fontWeight: '600' },
+  radio: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioDot: { width: 14, height: 14, borderRadius: 7 },
+  pressed: { opacity: 0.75 },
+  note: { marginTop: spacing.md },
 });

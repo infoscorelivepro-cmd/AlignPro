@@ -1,11 +1,22 @@
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import type { Grade, Plane } from '../engine';
+import type { Plane } from '../engine';
 import { computeAlignment } from '../features/alignment/compute';
-import { GRADE_COLOR } from '../features/units/format';
+import MachineChart from '../features/chart/MachineChart';
 import type { ScreenProps } from '../navigation/types';
 import { useSettings } from '../settings/SettingsContext';
+import {
+  Banner,
+  Button,
+  Card,
+  Column,
+  Columns,
+  GradeBadge,
+  Screen,
+  Title,
+} from '../ui/components';
+import { radius, spacing, type, useTheme } from '../ui/theme';
 
 const PLANES: Plane[] = ['vertical', 'horizontal'];
 
@@ -13,70 +24,92 @@ export default function ResultsScreen({ route, navigation }: ScreenProps<'Result
   const { machine, measurement, saved } = route.params;
   const { t } = useTranslation();
   const { fmt } = useSettings();
+  const { colors } = useTheme();
   const { result, evaluation, beyondTable } = computeAlignment(measurement);
   const invalid = result.validity.filter((v) => !v.ok);
   const tol = evaluation.tolerance;
-
-  const badge = (grade: Grade) => (
-    <Text style={[styles.badge, { backgroundColor: GRADE_COLOR[grade] }]}>{fmt.grade(grade)}</Text>
-  );
+  const overallColor = colors.grade[evaluation.overall];
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{machine.name}</Text>
-      {saved ? (
-        <Text testID="saved-info" style={styles.saved}>
-          {t('results.savedInfo', {
-            phase: t(`phase.${saved.phase}`),
-            date: fmt.dateTime(saved.createdAt),
-          })}
-        </Text>
-      ) : null}
+    <Screen>
+      <Title
+        subtitle={
+          saved ? (
+            <Text testID="saved-info">
+              {t('results.savedInfo', {
+                phase: t(`phase.${saved.phase}`),
+                date: fmt.dateTime(saved.createdAt),
+              })}
+            </Text>
+          ) : undefined
+        }
+      >
+        {machine.name}
+      </Title>
 
-      <View style={[styles.overall, { borderColor: GRADE_COLOR[evaluation.overall] }]}>
-        <Text style={styles.overallLabel}>{t('results.outcomeAt', { rpm: measurement.rpm })}</Text>
-        <Text
-          testID="overall"
-          style={[styles.overallValue, { color: GRADE_COLOR[evaluation.overall] }]}
-        >
+      <View
+        style={[styles.overall, { borderColor: overallColor, backgroundColor: colors.surface }]}
+      >
+        <Text style={[type.body, { color: colors.textMuted }]}>
+          {t('results.outcomeAt', { rpm: measurement.rpm })}
+        </Text>
+        <Text testID="overall" style={[styles.overallValue, { color: overallColor }]}>
           {fmt.grade(evaluation.overall)}
         </Text>
       </View>
 
       {invalid.map((v) => (
-        <Text key={v.dial} style={styles.warning}>
+        <Banner key={v.dial}>
           {t('results.invalidDial', { dial: v.dial, value: fmt.readingAbs(v.discrepancy) })}
-        </Text>
+        </Banner>
       ))}
-      {beyondTable ? (
-        <Text style={styles.warning}>{t('results.beyondTable', { rpm: tol.rpm })}</Text>
-      ) : null}
+      {beyondTable ? <Banner>{t('results.beyondTable', { rpm: tol.rpm })}</Banner> : null}
 
-      {PLANES.map((plane) => {
-        const r = result[plane];
-        const ev = evaluation[plane];
-        const feet = plane === 'vertical' ? fmt.shim : fmt.move;
-        return (
-          <View key={plane} style={styles.card} testID={`plane-${plane}`}>
-            <Text style={styles.cardTitle}>{t(`plane.${plane}`)}</Text>
-            <View style={styles.line}>
-              <Text style={styles.label}>{t('results.offset')}</Text>
-              <Text style={styles.value}>{fmt.reading(r.offset)}</Text>
-              {badge(ev.offset)}
-            </View>
-            <View style={styles.line}>
-              <Text style={styles.label}>{t('results.angularity')}</Text>
-              <Text style={styles.value}>{fmt.angularity(r.angularityPer100)}</Text>
-              {badge(ev.angularity)}
-            </View>
-            <Text style={styles.feetTitle}>{t('results.corrections')}</Text>
-            <Text style={styles.feet}>{t('results.frontFeet', { text: feet(r.feet.front) })}</Text>
-            <Text style={styles.feet}>{t('results.rearFeet', { text: feet(r.feet.rear) })}</Text>
-          </View>
-        );
-      })}
+      <Columns>
+        {PLANES.map((plane) => {
+          const r = result[plane];
+          const ev = evaluation[plane];
+          const feet = plane === 'vertical' ? fmt.shim : fmt.move;
+          return (
+            <Column key={plane}>
+              <Card title={t(`plane.${plane}`)} testID={`plane-${plane}`}>
+                <View style={[styles.line, { borderColor: colors.border }]}>
+                  <Text style={[type.body, styles.label, { color: colors.textMuted }]}>
+                    {t('results.offset')}
+                  </Text>
+                  <Text style={[type.value, { color: colors.text }]}>{fmt.reading(r.offset)}</Text>
+                  <GradeBadge grade={ev.offset} label={fmt.grade(ev.offset)} />
+                </View>
+                <View style={[styles.line, { borderColor: colors.border }]}>
+                  <Text style={[type.body, styles.label, { color: colors.textMuted }]}>
+                    {t('results.angularity')}
+                  </Text>
+                  <Text style={[type.value, { color: colors.text }]}>
+                    {fmt.angularity(r.angularityPer100)}
+                  </Text>
+                  <GradeBadge grade={ev.angularity} label={fmt.grade(ev.angularity)} />
+                </View>
 
-      <Text style={styles.note}>
+                <MachineChart plane={plane} line={r.line} geometry={measurement.input.geometry} />
+
+                <View style={[styles.feetBox, { backgroundColor: colors.primarySoft }]}>
+                  <Text style={[type.label, { color: colors.text }]}>
+                    {t('results.corrections')}
+                  </Text>
+                  <Text style={[type.body, styles.feet, { color: colors.text }]}>
+                    {t('results.frontFeet', { text: feet(r.feet.front) })}
+                  </Text>
+                  <Text style={[type.body, styles.feet, { color: colors.text }]}>
+                    {t('results.rearFeet', { text: feet(r.feet.rear) })}
+                  </Text>
+                </View>
+              </Card>
+            </Column>
+          );
+        })}
+      </Columns>
+
+      <Text style={[type.small, styles.note, { color: colors.textMuted }]}>
         {t('results.tolerance', {
           rpm: tol.rpm,
           offEx: fmt.readingAbs(tol.offsetExcellent),
@@ -86,46 +119,32 @@ export default function ResultsScreen({ route, navigation }: ScreenProps<'Result
         })}
       </Text>
 
-      <TouchableOpacity
-        style={styles.button}
+      <Button
+        testID="open-report"
+        title={t('results.report')}
         onPress={() => navigation.navigate('Report', { machine, measurement, saved })}
-      >
-        <Text style={styles.buttonText}>{t('results.report')}</Text>
-      </TouchableOpacity>
-    </ScrollView>
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, paddingBottom: 40 },
-  title: { fontSize: 22, fontWeight: 'bold', marginBottom: 4 },
-  saved: { color: '#666', marginBottom: 12 },
-  overall: { borderWidth: 2, borderRadius: 10, padding: 14, marginBottom: 12 },
-  overallLabel: { color: '#555' },
-  overallValue: { fontSize: 24, fontWeight: 'bold' },
-  warning: {
-    backgroundColor: '#FDECEA',
-    color: '#8A1C1C',
-    padding: 10,
-    borderRadius: 8,
-    marginBottom: 10,
+  overall: {
+    borderWidth: 3,
+    borderRadius: radius.md,
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
   },
-  card: { backgroundColor: '#F4F6F8', borderRadius: 10, padding: 14, marginBottom: 12 },
-  cardTitle: { fontSize: 18, fontWeight: '600', marginBottom: 8 },
-  line: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 8 },
-  label: { flex: 1, color: '#444' },
-  value: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  badge: {
-    color: 'white',
-    fontSize: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    overflow: 'hidden',
+  overallValue: { fontSize: 32, fontWeight: '800', marginTop: spacing.xs },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  feetTitle: { marginTop: 8, fontWeight: '600' },
-  feet: { marginTop: 2 },
-  note: { fontSize: 12, color: '#666', marginBottom: 16 },
-  button: { backgroundColor: '#34C759', padding: 15, borderRadius: 8 },
-  buttonText: { color: 'white', textAlign: 'center', fontSize: 16 },
+  label: { flex: 1 },
+  feetBox: { borderRadius: radius.sm, padding: spacing.md, marginTop: spacing.sm },
+  feet: { marginTop: spacing.xs },
+  note: { marginBottom: spacing.sm },
 });
