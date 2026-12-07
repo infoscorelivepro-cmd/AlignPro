@@ -1,7 +1,7 @@
-import React from 'react';
+import type { ScreenProps } from '../navigation/types';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
-export default function ResultsScreen({ route, navigation }) {
+export default function ResultsScreen({ route, navigation }: ScreenProps<'Results'>) {
   const { machine, offset, angular } = route.params;
 
   return (

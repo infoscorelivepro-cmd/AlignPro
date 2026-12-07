@@ -1,7 +1,7 @@
-import React from 'react';
+import type { ScreenProps } from '../navigation/types';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
-export default function MachineDetailScreen({ route, navigation }) {
+export default function MachineDetailScreen({ route, navigation }: ScreenProps<'MachineDetail'>) {
   const { machine } = route.params;
 
   return (

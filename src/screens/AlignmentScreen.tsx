@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import type { ScreenProps } from '../navigation/types';
+import { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 
-export default function AlignmentScreen({ route, navigation }) {
+export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alignment'>) {
   const { machine } = route.params;
   const [offset, setOffset] = useState('');
   const [angular, setAngular] = useState('');
