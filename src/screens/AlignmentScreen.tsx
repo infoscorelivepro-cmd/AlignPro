@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,14 +11,19 @@ import {
 
 import type { DialReadings } from '../engine';
 import NumberField from '../features/alignment/NumberField';
+import { computeAlignment } from '../features/alignment/compute';
 import {
   emptyForm,
   parseForm,
+  prefillFrom,
   type FieldKey,
   type FormErrors,
   type ReverseDialForm,
 } from '../features/alignment/form';
 import type { ScreenProps } from '../navigation/types';
+import { PHASE_LABEL } from '../storage/labels';
+import { latestAlignment, saveAlignment, type Phase } from '../storage/repository';
+import { useDb } from '../storage/useDb';
 
 const CLOCK: { key: keyof DialReadings; label: string }[] = [
   { key: 'r12', label: 'Ore 12' },
@@ -39,10 +44,30 @@ const EXAMPLE: ReverseDialForm = {
   sagB: '',
 };
 
+const isUntouched = (f: ReverseDialForm) => JSON.stringify(f) === JSON.stringify(emptyForm());
+
 export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alignment'>) {
   const { machine } = route.params;
   const [form, setForm] = useState<ReverseDialForm>(emptyForm);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [phase, setPhase] = useState<Phase>('as_found');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const db = useDb();
+
+  // Precompila la geometria con l'ultima misura salvata di questa macchina.
+  useEffect(() => {
+    let active = true;
+    latestAlignment(db, machine.id).then((last) => {
+      if (!active || !last) return;
+      setForm((current) =>
+        isUntouched(current) ? prefillFrom({ input: last.input, rpm: last.rpm }) : current,
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [db, machine.id]);
 
   const setField = (key: Exclude<keyof ReverseDialForm, 'dialA' | 'dialB'>) => (text: string) => {
     setForm((f) => ({ ...f, [key]: text }));
@@ -62,14 +87,35 @@ export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alig
       return next;
     });
 
-  const onCalculate = () => {
+  const onCalculate = async () => {
     const result = parseForm(form);
     if (!result.ok) {
       setErrors(result.errors);
       return;
     }
     setErrors({});
-    navigation.navigate('Results', { machine, measurement: result.value });
+    setSaveError(null);
+    setSaving(true);
+    try {
+      const measurement = result.value;
+      const { evaluation } = computeAlignment(measurement);
+      const record = await saveAlignment(db, {
+        machineId: machine.id,
+        phase,
+        method: 'reverse_dial',
+        rpm: measurement.rpm,
+        input: measurement.input,
+        overall: evaluation.overall,
+      });
+      navigation.replace('Results', {
+        machine,
+        measurement,
+        saved: { createdAt: record.createdAt, phase: record.phase },
+      });
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Salvataggio non riuscito');
+      setSaving(false);
+    }
   };
 
   const hasErrors = Object.keys(errors).length > 0;
@@ -109,6 +155,23 @@ export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alig
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{machine.name}</Text>
         <Text style={styles.subtitle}>Comparatori invertiti · misure in mm</Text>
+
+        <View style={styles.segment}>
+          {(['as_found', 'as_left'] as const).map((p) => (
+            <TouchableOpacity
+              key={p}
+              testID={`phase-${p}`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: phase === p }}
+              style={[styles.segmentItem, phase === p ? styles.segmentActive : null]}
+              onPress={() => setPhase(p)}
+            >
+              <Text style={[styles.segmentText, phase === p ? styles.segmentTextActive : null]}>
+                {PHASE_LABEL[p]}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Geometria</Text>
@@ -176,8 +239,15 @@ export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alig
           <Text style={styles.errorBanner}>Correggi i campi evidenziati.</Text>
         ) : null}
 
-        <TouchableOpacity testID="calculate" style={styles.button} onPress={onCalculate}>
-          <Text style={styles.buttonText}>Calcola</Text>
+        {saveError ? <Text style={styles.errorBanner}>{saveError}</Text> : null}
+
+        <TouchableOpacity
+          testID="calculate"
+          style={[styles.button, saving ? styles.buttonDisabled : null]}
+          onPress={onCalculate}
+          disabled={saving}
+        >
+          <Text style={styles.buttonText}>Calcola e salva</Text>
         </TouchableOpacity>
         <TouchableOpacity
           testID="example"
@@ -210,6 +280,19 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   errorBanner: { color: '#C5221F', marginBottom: 10, fontWeight: '600' },
   button: { backgroundColor: '#007AFF', padding: 15, borderRadius: 8, marginTop: 6 },
+  buttonDisabled: { opacity: 0.5 },
+  segment: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: '#007AFF',
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginBottom: 16,
+  },
+  segmentItem: { flex: 1, paddingVertical: 10 },
+  segmentActive: { backgroundColor: '#007AFF' },
+  segmentText: { textAlign: 'center', color: '#007AFF', fontWeight: '600' },
+  segmentTextActive: { color: 'white' },
   buttonText: { color: 'white', textAlign: 'center', fontSize: 16, fontWeight: '600' },
   link: { padding: 12 },
   linkText: { color: '#007AFF', textAlign: 'center' },

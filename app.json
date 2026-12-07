@@ -13,7 +13,8 @@
       "package": "com.alignpro.app"
     },
     "plugins": [
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-sqlite"
     ]
   }
 }

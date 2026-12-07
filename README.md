@@ -26,6 +26,7 @@ npm run lint       # ESLint
 - `src/screens/`: schermate (Home, Macchina, Allineamento, Risultati, Report, Impostazioni)
 - `src/navigation/types.ts`: parametri di ogni schermata
 - `src/engine/`: motore di calcolo, senza interfaccia
+- `src/storage/`: database sul dispositivo (expo-sqlite): macchine e storico allineamenti
 
 ## Motore di calcolo
 Metodo supportato: **comparatori invertiti** (reverse dial). Il nucleo è indipendente dal
@@ -43,3 +44,9 @@ Convenzioni (vedi `src/engine/types.ts` e `src/engine/reverseDial.ts`):
 
 La tabella delle tolleranze (`src/engine/tolerances.ts`) è indicativa, per giunti flessibili
 corti. I valori del costruttore hanno la precedenza.
+
+## Dati sul dispositivo
+Macchine e allineamenti sono salvati in SQLite (`alignpro.db`) sul telefono, senza bisogno di rete.
+Lo schema è in `src/storage/db.ts`: ogni modifica futura si aggiunge come nuova voce di `MIGRATIONS`,
+senza toccare quelle esistenti. Eliminare una macchina cancella anche il suo storico.
+I test delle query usano il SQLite integrato in Node (`src/storage/testing/nodeDb.ts`).

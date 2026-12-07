@@ -1,4 +1,4 @@
-import { emptyForm, parseForm, type ReverseDialForm } from '../form';
+import { emptyForm, parseForm, prefillFrom, type ReverseDialForm } from '../form';
 
 function filled(): ReverseDialForm {
   return {
@@ -59,5 +59,21 @@ describe('parseForm', () => {
     const result = parseForm(form);
     if (result.ok) throw new Error('doveva fallire');
     expect(result.errors.couplingToB).toMatch(/distanza tra i comparatori/);
+  });
+});
+
+describe('prefillFrom', () => {
+  it('riporta geometria, giri e freccia, ma non le letture', () => {
+    const parsed = parseForm(filled());
+    if (!parsed.ok) throw new Error('modulo non valido');
+    const form = prefillFrom(parsed.value);
+    expect(form.couplingToFrontFeet).toBe('250');
+    expect(form.rpm).toBe('1500');
+    expect(form.sagA).toBe('');
+    expect(form.sagB).toBe('-0,02');
+    expect(form.dialA).toEqual({ r12: '0', r3: '', r6: '', r9: '' });
+    // Il modulo precompilato, una volta completate le letture, torna identico.
+    const again = parseForm({ ...form, dialA: filled().dialA, dialB: filled().dialB });
+    expect(again).toEqual(parsed);
   });
 });

@@ -107,3 +107,24 @@ export function parseForm(
 
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, value };
 }
+
+const toText = (n: number | undefined) =>
+  n === undefined || n === 0 ? '' : String(n).replace('.', ',');
+
+/**
+ * Modulo precompilato con la geometria e i giri di una misura precedente.
+ * Le letture dei comparatori restano vuote: vanno sempre rilevate di nuovo.
+ */
+export function prefillFrom(previous: ParsedForm): ReverseDialForm {
+  const { input, rpm } = previous;
+  return {
+    ...emptyForm(),
+    couplingToA: String(input.couplingToA).replace('.', ','),
+    couplingToB: String(input.couplingToB).replace('.', ','),
+    couplingToFrontFeet: String(input.geometry.couplingToFrontFeet).replace('.', ','),
+    frontToRearFeet: String(input.geometry.frontToRearFeet).replace('.', ','),
+    rpm: String(rpm).replace('.', ','),
+    sagA: toText(input.sagA),
+    sagB: toText(input.sagB),
+  };
+}
