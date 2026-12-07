@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import type { ScreenProps } from '../navigation/types';
@@ -7,6 +8,7 @@ import { useDb } from '../storage/useDb';
 
 export default function MachineEditScreen({ navigation }: ScreenProps<'MachineEdit'>) {
   const db = useDb();
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [type, setType] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -14,7 +16,7 @@ export default function MachineEditScreen({ navigation }: ScreenProps<'MachineEd
 
   const onSave = async () => {
     if (!name.trim()) {
-      setError('Inserisci il nome della macchina');
+      setError(t('machineEdit.nameRequired'));
       return;
     }
     setSaving(true);
@@ -22,35 +24,35 @@ export default function MachineEditScreen({ navigation }: ScreenProps<'MachineEd
       const machine = await createMachine(db, { name, type });
       navigation.replace('MachineDetail', { machineId: machine.id });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Salvataggio non riuscito');
+      setError(e instanceof Error ? e.message : t('machineEdit.saveFailed'));
       setSaving(false);
     }
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Nome</Text>
+      <Text style={styles.label}>{t('machineEdit.name')}</Text>
       <TextInput
         testID="machine-name"
-        accessibilityLabel="Nome"
+        accessibilityLabel={t('machineEdit.name')}
         style={[styles.input, error ? styles.inputError : null]}
         value={name}
         onChangeText={(t) => {
           setName(t);
           setError(null);
         }}
-        placeholder="Es. Pompa P-101"
+        placeholder={t('machineEdit.namePlaceholder')}
         autoFocus
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.label}>Tipo (facoltativo)</Text>
+      <Text style={styles.label}>{t('machineEdit.type')}</Text>
       <TextInput
         testID="machine-type"
-        accessibilityLabel="Tipo"
+        accessibilityLabel={t('machineEdit.type')}
         style={styles.input}
         value={type}
         onChangeText={setType}
-        placeholder="Es. Pompa centrifuga"
+        placeholder={t('machineEdit.typePlaceholder')}
       />
       <TouchableOpacity
         testID="save-machine"
@@ -58,7 +60,7 @@ export default function MachineEditScreen({ navigation }: ScreenProps<'MachineEd
         onPress={onSave}
         disabled={saving}
       >
-        <Text style={styles.buttonText}>Salva</Text>
+        <Text style={styles.buttonText}>{t('common.save')}</Text>
       </TouchableOpacity>
     </View>
   );

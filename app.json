@@ -15,7 +15,8 @@
     "plugins": [
       "expo-status-bar",
       "expo-sqlite",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-localization"
     ]
   }
 }

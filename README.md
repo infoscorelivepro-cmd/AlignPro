@@ -26,7 +26,10 @@ npm run lint       # ESLint
 - `src/screens/`: schermate (Home, Macchina, Allineamento, Risultati, Report, Impostazioni)
 - `src/navigation/types.ts`: parametri di ogni schermata
 - `src/engine/`: motore di calcolo, senza interfaccia
-- `src/storage/`: database sul dispositivo (expo-sqlite): macchine e storico allineamenti
+- `src/storage/`: database sul dispositivo (expo-sqlite): macchine, storico allineamenti, impostazioni
+- `src/i18n/`: testi in italiano (`it.ts`) e inglese (`en.ts`), con i18next
+- `src/features/units/`: unità mostrate (metrico / imperiale) e formattazione dei numeri
+- `src/settings/`: lingua e unità scelte, disponibili a tutte le schermate con `useSettings()`
 
 ## Motore di calcolo
 Metodo supportato: **comparatori invertiti** (reverse dial). Il nucleo è indipendente dal
@@ -50,3 +53,12 @@ Macchine e allineamenti sono salvati in SQLite (`alignpro.db`) sul telefono, sen
 Lo schema è in `src/storage/db.ts`: ogni modifica futura si aggiunge come nuova voce di `MIGRATIONS`,
 senza toccare quelle esistenti. Eliminare una macchina cancella anche il suo storico.
 I test delle query usano il SQLite integrato in Node (`src/storage/testing/nodeDb.ts`).
+
+## Lingue e unità
+Le Impostazioni permettono di scegliere la lingua (quella del telefono, italiano o inglese) e le unità:
+- **metrico:** letture e distanze in mm, angolarità in mm/100 mm;
+- **imperiale:** letture in mils, distanze in pollici, angolarità in mils/pollice.
+
+Il motore e il database lavorano sempre in mm: l'unità scelta cambia solo i campi e i testi mostrati.
+Per aggiungere una lingua basta un nuovo file in `src/i18n/` con le stesse chiavi di `it.ts`
+(TypeScript segnala le chiavi mancanti) e la sua registrazione in `src/i18n/index.ts`.

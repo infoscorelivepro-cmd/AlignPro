@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { createMachine, listAlignments, saveAlignment } from '../../storage/repository';
 import { navigationMock } from '../../test/mocks';
+import { renderWithSettings } from '../../test/render';
 import { resetTestDb, testDb } from '../../test/testDb';
 import AlignmentScreen from '../AlignmentScreen';
 import ResultsScreen from '../ResultsScreen';
@@ -25,7 +26,7 @@ describe('AlignmentScreen', () => {
   it('mostra gli errori se mancano le misure e non salva nulla', async () => {
     const machine = await createMachine(testDb.current, { name: 'Pompa 1', type: '' });
     const navigation = navigationMock();
-    await render(<AlignmentScreen route={{ params: { machine } } as any} navigation={navigation} />);
+    await renderWithSettings(<AlignmentScreen route={{ params: { machine } } as any} navigation={navigation} />);
     await fireEvent.press(screen.getByTestId('calculate'));
     expect(screen.getByText('Correggi i campi evidenziati.')).toBeTruthy();
     expect(navigation.replace).not.toHaveBeenCalled();
@@ -35,7 +36,7 @@ describe('AlignmentScreen', () => {
   it('salva la misura nella fase scelta e apre i risultati', async () => {
     const machine = await createMachine(testDb.current, { name: 'Pompa 1', type: '' });
     const navigation = navigationMock();
-    await render(<AlignmentScreen route={{ params: { machine } } as any} navigation={navigation} />);
+    await renderWithSettings(<AlignmentScreen route={{ params: { machine } } as any} navigation={navigation} />);
     await fireEvent.press(screen.getByTestId('example'));
     await fireEvent.changeText(screen.getByTestId('rpm'), '3000');
     await fireEvent.press(screen.getByTestId('phase-as_left'));
@@ -63,7 +64,7 @@ describe('AlignmentScreen', () => {
       input,
       overall: 'out',
     });
-    await render(
+    await renderWithSettings(
       <AlignmentScreen route={{ params: { machine } } as any} navigation={navigationMock()} />,
     );
     await waitFor(() => expect(screen.getByTestId('rpm').props.value).toBe('1500'));
@@ -77,7 +78,7 @@ describe('ResultsScreen', () => {
   it('mostra offset, correzioni ai piedi, esito e dati di salvataggio', async () => {
     const machine = { id: 1, name: 'Pompa 1', type: '', createdAt: '' };
     const measurement = { rpm: 1500, input: { ...input, sagB: 0 } };
-    await render(
+    await renderWithSettings(
       <ResultsScreen
         route={
           {

@@ -1,10 +1,15 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
 import { navigationMock } from '../../test/mocks';
+import { renderWithSettings } from '../../test/render';
+import { resetTestDb } from '../../test/testDb';
 import ReportScreen from '../ReportScreen';
 
+jest.mock('../../storage/useDb', () => ({
+  useDb: () => require('../../test/testDb').testDb.current,
+}));
 jest.mock('expo-print', () => ({ printToFileAsync: jest.fn() }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
 
@@ -27,7 +32,8 @@ const params = {
   saved: { createdAt: '2026-12-07T10:30:00.000Z', phase: 'as_found' as const },
 };
 
-beforeEach(() => {
+beforeEach(async () => {
+  await resetTestDb();
   jest.clearAllMocks();
   printMock.mockResolvedValue({ uri: 'file:///tmp/report.pdf' });
   availableMock.mockResolvedValue(true);
@@ -36,7 +42,7 @@ beforeEach(() => {
 
 describe('ReportScreen', () => {
   it('crea il PDF con tecnico e note e apre la condivisione', async () => {
-    await render(<ReportScreen route={{ params } as any} navigation={navigationMock()} />);
+    await renderWithSettings(<ReportScreen route={{ params } as any} navigation={navigationMock()} />);
     await fireEvent.changeText(screen.getByTestId('technician'), 'Mario Rossi');
     await fireEvent.changeText(screen.getByTestId('notes'), 'Giunto da sostituire');
     await fireEvent.press(screen.getByTestId('share-pdf'));
@@ -54,7 +60,7 @@ describe('ReportScreen', () => {
 
   it('mostra un errore se la condivisione non è disponibile', async () => {
     availableMock.mockResolvedValue(false);
-    await render(<ReportScreen route={{ params } as any} navigation={navigationMock()} />);
+    await renderWithSettings(<ReportScreen route={{ params } as any} navigation={navigationMock()} />);
     await fireEvent.press(screen.getByTestId('share-pdf'));
     await waitFor(() =>
       expect(screen.getByText('La condivisione non è disponibile su questo dispositivo')).toBeTruthy(),

@@ -1,10 +1,11 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { GRADE_COLOR, GRADE_LABEL } from '../features/alignment/format';
+import { GRADE_COLOR } from '../features/units/format';
 import type { ScreenProps } from '../navigation/types';
-import { formatDateTime, PHASE_LABEL } from '../storage/labels';
+import { useSettings } from '../settings/SettingsContext';
 import {
   deleteMachine,
   getMachine,
@@ -17,6 +18,8 @@ import { useDb } from '../storage/useDb';
 export default function MachineDetailScreen({ route, navigation }: ScreenProps<'MachineDetail'>) {
   const { machineId } = route.params;
   const db = useDb();
+  const { t } = useTranslation();
+  const { fmt } = useSettings();
   const [machine, setMachine] = useState<Machine | null>(null);
   const [history, setHistory] = useState<AlignmentRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -40,19 +43,19 @@ export default function MachineDetailScreen({ route, navigation }: ScreenProps<'
   if (!machine) {
     return (
       <View style={styles.container}>
-        <Text>Macchina non trovata.</Text>
+        <Text>{t('machineDetail.notFound')}</Text>
       </View>
     );
   }
 
   const confirmDelete = () =>
     Alert.alert(
-      'Eliminare la macchina?',
-      `Verranno eliminati anche ${history.length} allineamenti salvati. L'operazione non si può annullare.`,
+      t('machineDetail.deleteTitle'),
+      t('machineDetail.deleteMessage', { count: history.length }),
       [
-        { text: 'Annulla', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Elimina',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: async () => {
             await deleteMachine(db, machine.id);
@@ -72,14 +75,14 @@ export default function MachineDetailScreen({ route, navigation }: ScreenProps<'
         style={styles.button}
         onPress={() => navigation.navigate('Alignment', { machine })}
       >
-        <Text style={styles.buttonText}>Nuovo allineamento</Text>
+        <Text style={styles.buttonText}>{t('machineDetail.newAlignment')}</Text>
       </TouchableOpacity>
 
-      <Text style={styles.section}>Storico</Text>
+      <Text style={styles.section}>{t('machineDetail.history')}</Text>
       <FlatList
         data={history}
         keyExtractor={(a) => String(a.id)}
-        ListEmptyComponent={<Text style={styles.empty}>Nessun allineamento salvato.</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>{t('machineDetail.noHistory')}</Text>}
         renderItem={({ item }) => (
           <TouchableOpacity
             testID={`alignment-${item.id}`}
@@ -93,19 +96,19 @@ export default function MachineDetailScreen({ route, navigation }: ScreenProps<'
             }
           >
             <View style={styles.itemText}>
-              <Text style={styles.itemDate}>{formatDateTime(item.createdAt)}</Text>
+              <Text style={styles.itemDate}>{fmt.dateTime(item.createdAt)}</Text>
               <Text style={styles.itemMeta}>
-                {PHASE_LABEL[item.phase]} · {item.rpm} giri/min
+                {t(`phase.${item.phase}`)} · {t('common.rpm', { rpm: item.rpm })}
               </Text>
             </View>
             <Text style={[styles.badge, { backgroundColor: GRADE_COLOR[item.overall] }]}>
-              {GRADE_LABEL[item.overall]}
+              {fmt.grade(item.overall)}
             </Text>
           </TouchableOpacity>
         )}
         ListFooterComponent={
           <TouchableOpacity testID="delete-machine" style={styles.link} onPress={confirmDelete}>
-            <Text style={styles.deleteText}>Elimina macchina</Text>
+            <Text style={styles.deleteText}>{t('machineDetail.deleteMachine')}</Text>
           </TouchableOpacity>
         }
       />

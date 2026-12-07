@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { createMachine, listMachines, saveAlignment } from '../../storage/repository';
 import { navigationMock } from '../../test/mocks';
+import { renderWithSettings } from '../../test/render';
 import { resetTestDb, testDb } from '../../test/testDb';
 import HomeScreen from '../HomeScreen';
 import MachineDetailScreen from '../MachineDetailScreen';
@@ -28,14 +29,14 @@ const input = {
 
 describe('HomeScreen', () => {
   it('senza macchine mostra il messaggio iniziale', async () => {
-    await render(<HomeScreen route={{} as any} navigation={navigationMock()} />);
+    await renderWithSettings(<HomeScreen route={{} as any} navigation={navigationMock()} />);
     await waitFor(() => expect(screen.getByText(/Nessuna macchina salvata/)).toBeTruthy());
   });
 
   it('elenca le macchine salvate e apre il dettaglio', async () => {
     const m = await createMachine(testDb.current, { name: 'Pompa P-101', type: 'Centrifuga' });
     const navigation = navigationMock();
-    await render(<HomeScreen route={{} as any} navigation={navigation} />);
+    await renderWithSettings(<HomeScreen route={{} as any} navigation={navigation} />);
     await waitFor(() => expect(screen.getByText('Pompa P-101')).toBeTruthy());
     await fireEvent.press(screen.getByTestId(`machine-${m.id}`));
     expect(navigation.navigate).toHaveBeenCalledWith('MachineDetail', { machineId: m.id });
@@ -45,7 +46,7 @@ describe('HomeScreen', () => {
 describe('MachineEditScreen', () => {
   it('richiede il nome', async () => {
     const navigation = navigationMock();
-    await render(<MachineEditScreen route={{} as any} navigation={navigation} />);
+    await renderWithSettings(<MachineEditScreen route={{} as any} navigation={navigation} />);
     await fireEvent.press(screen.getByTestId('save-machine'));
     expect(screen.getByText('Inserisci il nome della macchina')).toBeTruthy();
     expect(await listMachines(testDb.current)).toHaveLength(0);
@@ -53,7 +54,7 @@ describe('MachineEditScreen', () => {
 
   it('salva la macchina e apre il dettaglio', async () => {
     const navigation = navigationMock();
-    await render(<MachineEditScreen route={{} as any} navigation={navigation} />);
+    await renderWithSettings(<MachineEditScreen route={{} as any} navigation={navigation} />);
     await fireEvent.changeText(screen.getByTestId('machine-name'), 'Motore M1');
     await fireEvent.changeText(screen.getByTestId('machine-type'), 'Elettrico');
     await fireEvent.press(screen.getByTestId('save-machine'));
@@ -76,7 +77,7 @@ describe('MachineDetailScreen', () => {
       overall: 'excellent',
     });
     const navigation = navigationMock();
-    await render(
+    await renderWithSettings(
       <MachineDetailScreen route={{ params: { machineId: m.id } } as any} navigation={navigation} />,
     );
     await waitFor(() => expect(screen.getByText(/Come lasciato · 1500 giri\/min/)).toBeTruthy());
@@ -93,7 +94,7 @@ describe('MachineDetailScreen', () => {
     const m = await createMachine(testDb.current, { name: 'Pompa', type: '' });
     const alertSpy = jest.spyOn(Alert, 'alert');
     const navigation = navigationMock();
-    await render(
+    await renderWithSettings(
       <MachineDetailScreen route={{ params: { machineId: m.id } } as any} navigation={navigation} />,
     );
     await waitFor(() => expect(screen.getByTestId('delete-machine')).toBeTruthy());

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,7 +10,7 @@ import {
   View,
 } from 'react-native';
 
-import type { DialReadings } from '../engine';
+import type { DialReadings, ReverseDialInput } from '../engine';
 import NumberField from '../features/alignment/NumberField';
 import { computeAlignment } from '../features/alignment/compute';
 import {
@@ -18,31 +19,38 @@ import {
   prefillFrom,
   type FieldKey,
   type FormErrors,
+  type InputFormatter,
   type ReverseDialForm,
 } from '../features/alignment/form';
 import type { ScreenProps } from '../navigation/types';
-import { PHASE_LABEL } from '../storage/labels';
+import { useSettings } from '../settings/SettingsContext';
 import { latestAlignment, saveAlignment, type Phase } from '../storage/repository';
 import { useDb } from '../storage/useDb';
 
-const CLOCK: { key: keyof DialReadings; label: string }[] = [
-  { key: 'r12', label: 'Ore 12' },
-  { key: 'r3', label: 'Ore 3' },
-  { key: 'r6', label: 'Ore 6' },
-  { key: 'r9', label: 'Ore 9' },
-];
+const CLOCK: (keyof DialReadings)[] = ['r12', 'r3', 'r6', 'r9'];
 
-const EXAMPLE: ReverseDialForm = {
-  couplingToA: '100',
-  couplingToB: '100',
-  couplingToFrontFeet: '250',
-  frontToRearFeet: '400',
-  rpm: '1500',
-  dialA: { r12: '0', r3: '0,05', r6: '0,20', r9: '0,15' },
-  dialB: { r12: '0', r3: '-0,28', r6: '-0,60', r9: '-0,32' },
-  sagA: '',
-  sagB: '',
+/** Dati di esempio in mm, convertiti nell'unità scelta quando vengono caricati. */
+const EXAMPLE_MM: ReverseDialInput = {
+  couplingToA: 100,
+  couplingToB: 100,
+  geometry: { couplingToFrontFeet: 250, frontToRearFeet: 400 },
+  dialA: { r12: 0, r3: 0.05, r6: 0.2, r9: 0.15 },
+  dialB: { r12: 0, r3: -0.28, r6: -0.6, r9: -0.32 },
 };
+
+function exampleForm(input: InputFormatter): ReverseDialForm {
+  const dial = (d: DialReadings) => ({
+    r12: input(d.r12, 'reading'),
+    r3: input(d.r3, 'reading'),
+    r6: input(d.r6, 'reading'),
+    r9: input(d.r9, 'reading'),
+  });
+  return {
+    ...prefillFrom({ input: EXAMPLE_MM, rpm: 1500 }, input),
+    dialA: dial(EXAMPLE_MM.dialA),
+    dialB: dial(EXAMPLE_MM.dialB),
+  };
+}
 
 const isUntouched = (f: ReverseDialForm) => JSON.stringify(f) === JSON.stringify(emptyForm());
 
@@ -54,6 +62,8 @@ export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alig
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const db = useDb();
+  const { t } = useTranslation();
+  const { fmt, units } = useSettings();
 
   // Precompila la geometria con l'ultima misura salvata di questa macchina.
   useEffect(() => {
@@ -61,12 +71,16 @@ export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alig
     latestAlignment(db, machine.id).then((last) => {
       if (!active || !last) return;
       setForm((current) =>
-        isUntouched(current) ? prefillFrom({ input: last.input, rpm: last.rpm }) : current,
+        isUntouched(current)
+          ? prefillFrom({ input: last.input, rpm: last.rpm }, fmt.input)
+          : current,
       );
     });
     return () => {
       active = false;
     };
+    // Solo all'apertura della schermata: non va ripetuto se cambia il formatter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [db, machine.id]);
 
   const setField = (key: Exclude<keyof ReverseDialForm, 'dialA' | 'dialB'>) => (text: string) => {
@@ -88,7 +102,7 @@ export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alig
     });
 
   const onCalculate = async () => {
-    const result = parseForm(form);
+    const result = parseForm(form, units);
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -113,35 +127,38 @@ export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alig
         saved: { createdAt: record.createdAt, phase: record.phase },
       });
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Salvataggio non riuscito');
+      setSaveError(e instanceof Error ? e.message : t('alignment.saveFailed'));
       setSaving(false);
     }
   };
 
   const hasErrors = Object.keys(errors).length > 0;
+  const err = (key: FieldKey) => (errors[key] ? t(`errors.${errors[key]}`) : undefined);
+  const r = fmt.symbols.reading;
+  const d = fmt.symbols.distance;
 
   const dialSection = (dial: 'dialA' | 'dialB', title: string, hint: string, sag: 'sagA' | 'sagB') => (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
       <Text style={styles.hint}>{hint}</Text>
       <View style={styles.row}>
-        {CLOCK.map(({ key, label }) => (
+        {CLOCK.map((key) => (
           <NumberField
             key={key}
             testID={`${dial}.${key}`}
-            label={label}
+            label={t(`alignment.clock.${key}`)}
             value={form[dial][key]}
             onChangeText={setDial(dial, key)}
-            error={errors[`${dial}.${key}`]}
+            error={err(`${dial}.${key}`)}
           />
         ))}
       </View>
       <NumberField
         testID={sag}
-        label="Freccia staffa (facoltativa)"
+        label={`${t('alignment.sag')} (${r})`}
         value={form[sag]}
         onChangeText={setField(sag)}
-        error={errors[sag]}
+        error={err(sag)}
       />
     </View>
   );
@@ -154,7 +171,9 @@ export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alig
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{machine.name}</Text>
-        <Text style={styles.subtitle}>Comparatori invertiti · misure in mm</Text>
+        <Text style={styles.subtitle}>
+          {t('alignment.subtitle', { reading: r, distance: d })}
+        </Text>
 
         <View style={styles.segment}>
           {(['as_found', 'as_left'] as const).map((p) => (
@@ -167,76 +186,63 @@ export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alig
               onPress={() => setPhase(p)}
             >
               <Text style={[styles.segmentText, phase === p ? styles.segmentTextActive : null]}>
-                {PHASE_LABEL[p]}
+                {t(`phase.${p}`)}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Geometria</Text>
-          <Text style={styles.hint}>Distanze misurate dal centro del giunto.</Text>
+          <Text style={styles.sectionTitle}>{t('alignment.geometry')}</Text>
+          <Text style={styles.hint}>{t('alignment.geometryHint')}</Text>
           <View style={styles.row}>
             <NumberField
               testID="couplingToA"
-              label="Giunto → piano A"
+              label={`${t('alignment.couplingToA')} (${d})`}
               value={form.couplingToA}
               onChangeText={setField('couplingToA')}
-              error={errors.couplingToA}
+              error={err('couplingToA')}
             />
             <NumberField
               testID="couplingToB"
-              label="Giunto → piano B"
+              label={`${t('alignment.couplingToB')} (${d})`}
               value={form.couplingToB}
               onChangeText={setField('couplingToB')}
-              error={errors.couplingToB}
+              error={err('couplingToB')}
             />
           </View>
           <View style={styles.row}>
             <NumberField
               testID="couplingToFrontFeet"
-              label="Giunto → piedi anteriori"
+              label={`${t('alignment.couplingToFrontFeet')} (${d})`}
               value={form.couplingToFrontFeet}
               onChangeText={setField('couplingToFrontFeet')}
-              error={errors.couplingToFrontFeet}
+              error={err('couplingToFrontFeet')}
             />
             <NumberField
               testID="frontToRearFeet"
-              label="Piedi anteriori → posteriori"
+              label={`${t('alignment.frontToRearFeet')} (${d})`}
               value={form.frontToRearFeet}
               onChangeText={setField('frontToRearFeet')}
-              error={errors.frontToRearFeet}
+              error={err('frontToRearFeet')}
             />
           </View>
           <NumberField
             testID="rpm"
-            label="Giri al minuto"
+            label={t('alignment.rpm')}
             value={form.rpm}
             onChangeText={setField('rpm')}
-            error={errors.rpm}
+            error={err('rpm')}
           />
         </View>
 
-        {dialSection(
-          'dialA',
-          'Comparatore A',
-          'Montato sulla macchina mobile, legge il mozzo della macchina fissa.',
-          'sagA',
-        )}
-        {dialSection(
-          'dialB',
-          'Comparatore B',
-          'Montato sulla macchina fissa, legge il mozzo della macchina mobile.',
-          'sagB',
-        )}
+        {dialSection('dialA', `${t('alignment.dialA')} (${r})`, t('alignment.dialAHint'), 'sagA')}
+        {dialSection('dialB', `${t('alignment.dialB')} (${r})`, t('alignment.dialBHint'), 'sagB')}
 
-        <Text style={styles.hint}>
-          Ore viste da dietro la macchina mobile guardando la fissa. Lettura positiva = stelo che
-          rientra.
-        </Text>
+        <Text style={styles.hint}>{t('alignment.convention')}</Text>
 
         {hasErrors ? (
-          <Text style={styles.errorBanner}>Correggi i campi evidenziati.</Text>
+          <Text style={styles.errorBanner}>{t('alignment.fixErrors')}</Text>
         ) : null}
 
         {saveError ? <Text style={styles.errorBanner}>{saveError}</Text> : null}
@@ -247,17 +253,17 @@ export default function AlignmentScreen({ route, navigation }: ScreenProps<'Alig
           onPress={onCalculate}
           disabled={saving}
         >
-          <Text style={styles.buttonText}>Calcola e salva</Text>
+          <Text style={styles.buttonText}>{t('alignment.calculate')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           testID="example"
           style={styles.link}
           onPress={() => {
-            setForm(EXAMPLE);
+            setForm(exampleForm(fmt.input));
             setErrors({});
           }}
         >
-          <Text style={styles.linkText}>Carica dati di esempio</Text>
+          <Text style={styles.linkText}>{t('alignment.example')}</Text>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
