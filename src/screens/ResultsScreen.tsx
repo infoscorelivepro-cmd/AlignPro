@@ -11,6 +11,7 @@ import {
   shimText,
 } from '../features/alignment/format';
 import type { ScreenProps } from '../navigation/types';
+import { formatDateTime, PHASE_LABEL } from '../storage/labels';
 
 const PLANES: { plane: Plane; title: string; feetText: (v: number) => string }[] = [
   { plane: 'vertical', title: 'Verticale', feetText: shimText },
@@ -24,7 +25,7 @@ function GradeBadge({ grade }: { grade: Grade }) {
 }
 
 export default function ResultsScreen({ route, navigation }: ScreenProps<'Results'>) {
-  const { machine, measurement } = route.params;
+  const { machine, measurement, saved } = route.params;
   const { result, evaluation, beyondTable } = computeAlignment(measurement);
   const invalid = result.validity.filter((v) => !v.ok);
   const tol = evaluation.tolerance;
@@ -32,6 +33,11 @@ export default function ResultsScreen({ route, navigation }: ScreenProps<'Result
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>{machine.name}</Text>
+      {saved ? (
+        <Text testID="saved-info" style={styles.saved}>
+          {PHASE_LABEL[saved.phase]} · {formatDateTime(saved.createdAt)} · salvato nello storico
+        </Text>
+      ) : null}
 
       <View style={[styles.overall, { borderColor: GRADE_COLOR[evaluation.overall] }]}>
         <Text style={styles.overallLabel}>Esito a {measurement.rpm} giri/min</Text>
@@ -86,7 +92,7 @@ export default function ResultsScreen({ route, navigation }: ScreenProps<'Result
 
       <TouchableOpacity
         style={styles.button}
-        onPress={() => navigation.navigate('Report', { machine, measurement })}
+        onPress={() => navigation.navigate('Report', { machine, measurement, saved })}
       >
         <Text style={styles.buttonText}>Genera Report</Text>
       </TouchableOpacity>
@@ -96,7 +102,8 @@ export default function ResultsScreen({ route, navigation }: ScreenProps<'Result
 
 const styles = StyleSheet.create({
   container: { padding: 20, paddingBottom: 40 },
-  title: { fontSize: 22, fontWeight: 'bold', marginBottom: 12 },
+  title: { fontSize: 22, fontWeight: 'bold', marginBottom: 4 },
+  saved: { color: '#666', marginBottom: 12 },
   overall: { borderWidth: 2, borderRadius: 10, padding: 14, marginBottom: 12 },
   overallLabel: { color: '#555' },
   overallValue: { fontSize: 24, fontWeight: 'bold' },
