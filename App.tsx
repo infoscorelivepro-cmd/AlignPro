@@ -1,18 +1,21 @@
-import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import HomeScreen from './app/screens/HomeScreen';
-import MachineDetailScreen from './app/screens/MachineDetailScreen';
-import AlignmentScreen from './app/screens/AlignmentScreen';
-import ResultsScreen from './app/screens/ResultsScreen';
-import ReportScreen from './app/screens/ReportScreen';
-import SettingsScreen from './app/screens/SettingsScreen';
+import { StatusBar } from 'expo-status-bar';
 
-const Stack = createNativeStackNavigator();
+import type { RootStackParamList } from './src/navigation/types';
+import AlignmentScreen from './src/screens/AlignmentScreen';
+import HomeScreen from './src/screens/HomeScreen';
+import MachineDetailScreen from './src/screens/MachineDetailScreen';
+import ReportScreen from './src/screens/ReportScreen';
+import ResultsScreen from './src/screens/ResultsScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function App() {
   return (
     <NavigationContainer>
+      <StatusBar style="auto" />
       <Stack.Navigator initialRouteName="Home">
         <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'AlignPro' }} />
         <Stack.Screen name="MachineDetail" component={MachineDetailScreen} options={{ title: 'Macchina' }} />

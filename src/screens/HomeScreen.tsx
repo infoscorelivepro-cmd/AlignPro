@@ -1,12 +1,12 @@
-import React from 'react';
+import type { Machine, ScreenProps } from '../navigation/types';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 
-const machines = [
+const machines: Machine[] = [
   { id: '1', name: 'Pompa 1', type: 'Centrifuga' },
   { id: '2', name: 'Motore Principale', type: 'Elettrico' },
 ];
 
-export default function HomeScreen({ navigation }) {
+export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Macchine</Text>
