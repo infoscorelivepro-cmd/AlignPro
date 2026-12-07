@@ -30,6 +30,9 @@ npm run lint       # ESLint
 - `src/i18n/`: testi in italiano (`it.ts`) e inglese (`en.ts`), con i18next
 - `src/features/units/`: unità mostrate (metrico / imperiale) e formattazione dei numeri
 - `src/settings/`: lingua e unità scelte, disponibili a tutte le schermate con `useSettings()`
+- `src/ui/`: tema (colori chiaro/scuro, spaziature, testi) e componenti comuni. Controlli alti almeno 56 pt per l'uso con i guanti; oltre 700 pt di larghezza (iPad) le schede vanno su due colonne
+- `src/features/chart/`: grafico della posizione della macchina mobile (react-native-svg); la geometria è in `machineChart.ts`, testata a parte
+- `assets/`: icona e immagine di avvio
 
 ## Motore di calcolo
 Metodo supportato: **comparatori invertiti** (reverse dial). Il nucleo è indipendente dal

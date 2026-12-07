@@ -89,6 +89,17 @@ const en: Translation = {
       'Indicative tolerances for {{rpm}} rpm (short flexible couplings): offset excellent ≤ {{offEx}}, acceptable ≤ {{offAcc}}; angularity excellent ≤ {{angEx}}, acceptable ≤ {{angAcc}}. Manufacturer values take precedence.',
     report: 'Create report',
   },
+  chart: {
+    up: 'higher',
+    down: 'lower',
+    side9: 'towards 9 o’clock',
+    side3: 'towards 3 o’clock',
+    stationary: 'Stationary machine',
+    movable: 'Movable machine',
+    feet: 'Feet',
+    scaleNote: 'Vertical scale exaggerated to make the misalignment visible.',
+    a11y: 'Movable machine position chart, {{plane}} plane',
+  },
   feet: {
     none: 'no correction',
     addShims: 'add {{value}} of shims',
