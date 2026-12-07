@@ -1,5 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import type { ScreenProps } from '../navigation/types';
@@ -8,6 +9,7 @@ import { useDb } from '../storage/useDb';
 
 export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const db = useDb();
+  const { t } = useTranslation();
   const [machines, setMachines] = useState<Machine[] | null>(null);
 
   useFocusEffect(
@@ -24,15 +26,13 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Macchine</Text>
+      <Text style={styles.title}>{t('home.title')}</Text>
       <FlatList
         data={machines ?? []}
         keyExtractor={(item) => String(item.id)}
         ListEmptyComponent={
           machines ? (
-            <Text style={styles.empty}>
-              Nessuna macchina salvata. Aggiungi la prima per iniziare un allineamento.
-            </Text>
+            <Text style={styles.empty}>{t('home.empty')}</Text>
           ) : undefined
         }
         renderItem={({ item }) => (
@@ -51,10 +51,10 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         style={styles.button}
         onPress={() => navigation.navigate('MachineEdit')}
       >
-        <Text style={styles.buttonText}>Aggiungi macchina</Text>
+        <Text style={styles.buttonText}>{t('home.add')}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.link} onPress={() => navigation.navigate('Settings')}>
-        <Text style={styles.linkText}>Impostazioni</Text>
+        <Text style={styles.linkText}>{t('home.settings')}</Text>
       </TouchableOpacity>
     </View>
   );

@@ -1,100 +1,96 @@
+import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import type { Grade, Plane } from '../engine';
 import { computeAlignment } from '../features/alignment/compute';
-import {
-  formatMm,
-  formatPer100,
-  GRADE_COLOR,
-  GRADE_LABEL,
-  moveText,
-  shimText,
-} from '../features/alignment/format';
+import { GRADE_COLOR } from '../features/units/format';
 import type { ScreenProps } from '../navigation/types';
-import { formatDateTime, PHASE_LABEL } from '../storage/labels';
+import { useSettings } from '../settings/SettingsContext';
 
-const PLANES: { plane: Plane; title: string; feetText: (v: number) => string }[] = [
-  { plane: 'vertical', title: 'Verticale', feetText: shimText },
-  { plane: 'horizontal', title: 'Orizzontale', feetText: moveText },
-];
-
-function GradeBadge({ grade }: { grade: Grade }) {
-  return (
-    <Text style={[styles.badge, { backgroundColor: GRADE_COLOR[grade] }]}>{GRADE_LABEL[grade]}</Text>
-  );
-}
+const PLANES: Plane[] = ['vertical', 'horizontal'];
 
 export default function ResultsScreen({ route, navigation }: ScreenProps<'Results'>) {
   const { machine, measurement, saved } = route.params;
+  const { t } = useTranslation();
+  const { fmt } = useSettings();
   const { result, evaluation, beyondTable } = computeAlignment(measurement);
   const invalid = result.validity.filter((v) => !v.ok);
   const tol = evaluation.tolerance;
+
+  const badge = (grade: Grade) => (
+    <Text style={[styles.badge, { backgroundColor: GRADE_COLOR[grade] }]}>{fmt.grade(grade)}</Text>
+  );
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>{machine.name}</Text>
       {saved ? (
         <Text testID="saved-info" style={styles.saved}>
-          {PHASE_LABEL[saved.phase]} · {formatDateTime(saved.createdAt)} · salvato nello storico
+          {t('results.savedInfo', {
+            phase: t(`phase.${saved.phase}`),
+            date: fmt.dateTime(saved.createdAt),
+          })}
         </Text>
       ) : null}
 
       <View style={[styles.overall, { borderColor: GRADE_COLOR[evaluation.overall] }]}>
-        <Text style={styles.overallLabel}>Esito a {measurement.rpm} giri/min</Text>
-        <Text testID="overall" style={[styles.overallValue, { color: GRADE_COLOR[evaluation.overall] }]}>
-          {GRADE_LABEL[evaluation.overall]}
+        <Text style={styles.overallLabel}>{t('results.outcomeAt', { rpm: measurement.rpm })}</Text>
+        <Text
+          testID="overall"
+          style={[styles.overallValue, { color: GRADE_COLOR[evaluation.overall] }]}
+        >
+          {fmt.grade(evaluation.overall)}
         </Text>
       </View>
 
       {invalid.map((v) => (
         <Text key={v.dial} style={styles.warning}>
-          Letture del comparatore {v.dial} incoerenti: alto + basso e sinistra + destra differiscono
-          di {formatMm(Math.abs(v.discrepancy))}. Ripeti la misura.
+          {t('results.invalidDial', { dial: v.dial, value: fmt.readingAbs(v.discrepancy) })}
         </Text>
       ))}
       {beyondTable ? (
-        <Text style={styles.warning}>
-          Velocità oltre la tabella: uso la tolleranza di {tol.rpm} giri/min.
-        </Text>
+        <Text style={styles.warning}>{t('results.beyondTable', { rpm: tol.rpm })}</Text>
       ) : null}
 
-      {PLANES.map(({ plane, title, feetText }) => {
+      {PLANES.map((plane) => {
         const r = result[plane];
         const ev = evaluation[plane];
+        const feet = plane === 'vertical' ? fmt.shim : fmt.move;
         return (
           <View key={plane} style={styles.card} testID={`plane-${plane}`}>
-            <Text style={styles.cardTitle}>{title}</Text>
+            <Text style={styles.cardTitle}>{t(`plane.${plane}`)}</Text>
             <View style={styles.line}>
-              <Text style={styles.label}>Offset al giunto</Text>
-              <Text style={styles.value}>{formatMm(r.offset)}</Text>
-              <GradeBadge grade={ev.offset} />
+              <Text style={styles.label}>{t('results.offset')}</Text>
+              <Text style={styles.value}>{fmt.reading(r.offset)}</Text>
+              {badge(ev.offset)}
             </View>
             <View style={styles.line}>
-              <Text style={styles.label}>Angolarità</Text>
-              <Text style={styles.value}>{formatPer100(r.angularityPer100)}</Text>
-              <GradeBadge grade={ev.angularity} />
+              <Text style={styles.label}>{t('results.angularity')}</Text>
+              <Text style={styles.value}>{fmt.angularity(r.angularityPer100)}</Text>
+              {badge(ev.angularity)}
             </View>
-            <Text style={styles.feetTitle}>Correzioni macchina mobile</Text>
-            <Text style={styles.feet}>Piedi anteriori: {feetText(r.feet.front)}</Text>
-            <Text style={styles.feet}>Piedi posteriori: {feetText(r.feet.rear)}</Text>
+            <Text style={styles.feetTitle}>{t('results.corrections')}</Text>
+            <Text style={styles.feet}>{t('results.frontFeet', { text: feet(r.feet.front) })}</Text>
+            <Text style={styles.feet}>{t('results.rearFeet', { text: feet(r.feet.rear) })}</Text>
           </View>
         );
       })}
 
       <Text style={styles.note}>
-        Tolleranze indicative per {tol.rpm} giri/min (giunti flessibili corti): offset ottimo ≤{' '}
-        {formatMm(tol.offsetExcellent).replace('+', '')}, accettabile ≤{' '}
-        {formatMm(tol.offsetAcceptable).replace('+', '')}; angolarità ottima ≤{' '}
-        {formatPer100(tol.angularityExcellent).replace('+', '')}, accettabile ≤{' '}
-        {formatPer100(tol.angularityAcceptable).replace('+', '')}. I valori del costruttore hanno
-        la precedenza.
+        {t('results.tolerance', {
+          rpm: tol.rpm,
+          offEx: fmt.readingAbs(tol.offsetExcellent),
+          offAcc: fmt.readingAbs(tol.offsetAcceptable),
+          angEx: fmt.angularity(tol.angularityExcellent, false),
+          angAcc: fmt.angularity(tol.angularityAcceptable, false),
+        })}
       </Text>
 
       <TouchableOpacity
         style={styles.button}
         onPress={() => navigation.navigate('Report', { machine, measurement, saved })}
       >
-        <Text style={styles.buttonText}>Genera Report</Text>
+        <Text style={styles.buttonText}>{t('results.report')}</Text>
       </TouchableOpacity>
     </ScrollView>
   );

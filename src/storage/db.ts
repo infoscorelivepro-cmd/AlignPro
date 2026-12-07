@@ -35,6 +35,12 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX alignments_machine_created ON alignments (machine_id, created_at DESC);
   `,
+  `
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

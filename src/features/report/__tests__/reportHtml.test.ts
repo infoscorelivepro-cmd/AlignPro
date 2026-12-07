@@ -1,4 +1,14 @@
-import { buildReportHtml, escapeHtml, reportFileName, type ReportData } from '../reportHtml';
+import i18n from '../../../i18n';
+import { createFormatter } from '../../units/format';
+import {
+  buildReportHtml as build,
+  escapeHtml,
+  reportFileName,
+  type ReportData,
+} from '../reportHtml';
+
+const tIt = i18n.getFixedT('it');
+const buildReportHtml = (d: ReportData) => build(d, createFormatter('it', 'metric', tIt), tIt);
 
 const data: ReportData = {
   machine: { id: 1, name: 'Pompa <P-101>', type: 'Centrifuga', createdAt: '' },
@@ -65,6 +75,22 @@ describe('buildReportHtml', () => {
       },
     });
     expect(bad).toContain('Letture del comparatore A incoerenti');
+  });
+});
+
+describe('report in inglese con unità imperiali', () => {
+  it('traduce i testi e converte le unità', () => {
+    const tEn = i18n.getFixedT('en');
+    const out = build(data, createFormatter('en', 'imperial', tEn), tEn);
+    expect(out).toContain('<html lang="en">');
+    expect(out).toContain('Alignment report');
+    expect(out).toContain('As found');
+    expect(out).toContain('Out of tolerance');
+    expect(out).toContain('+7.9 mils'); // offset 0,20 mm
+    expect(out).toContain('remove 17.7 mils of shims'); // 0,45 mm
+    expect(out).toContain('9.84 in'); // 250 mm
+    expect(out).toContain('Technician signature');
+    expect(out).not.toContain(' mm');
   });
 });
 

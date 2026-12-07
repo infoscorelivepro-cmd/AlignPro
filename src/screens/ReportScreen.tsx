@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,14 +12,15 @@ import {
 } from 'react-native';
 
 import { computeAlignment } from '../features/alignment/compute';
-import { formatMm, formatPer100, GRADE_LABEL } from '../features/alignment/format';
 import { createAndSharePdf } from '../features/report/sharePdf';
 import type { ScreenProps } from '../navigation/types';
-import { formatDateTime, PHASE_LABEL } from '../storage/labels';
+import { useSettings } from '../settings/SettingsContext';
 
 export default function ReportScreen({ route }: ScreenProps<'Report'>) {
   const { machine, measurement, saved } = route.params;
   const { result, evaluation } = computeAlignment(measurement);
+  const { t } = useTranslation();
+  const { fmt } = useSettings();
   const [technician, setTechnician] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
@@ -28,16 +30,20 @@ export default function ReportScreen({ route }: ScreenProps<'Report'>) {
     setBusy(true);
     setError(null);
     try {
-      await createAndSharePdf({
-        machine,
+      await createAndSharePdf(
+        {
+          machine,
         measurement,
         saved,
         technician,
         notes,
-        generatedAt: new Date().toISOString(),
-      });
+          generatedAt: new Date().toISOString(),
+        },
+        fmt,
+        t,
+      );
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Creazione del PDF non riuscita');
+      setError(e instanceof Error ? e.message : t('report.pdfFailed'));
     } finally {
       setBusy(false);
     }
@@ -50,37 +56,53 @@ export default function ReportScreen({ route }: ScreenProps<'Report'>) {
       keyboardVerticalOffset={100}
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Report Allineamento</Text>
-        <Text>Macchina: {machine.name}</Text>
-        {saved ? <Text>Data: {formatDateTime(saved.createdAt)}</Text> : null}
-        {saved ? <Text>Fase: {PHASE_LABEL[saved.phase]}</Text> : null}
-        <Text>Metodo: comparatori invertiti</Text>
-        <Text>Giri/min: {measurement.rpm}</Text>
-        <Text>Esito: {GRADE_LABEL[evaluation.overall]}</Text>
-        <Text style={styles.section}>Verticale</Text>
-        <Text>Offset: {formatMm(result.vertical.offset)}</Text>
-        <Text>Angolarità: {formatPer100(result.vertical.angularityPer100)}</Text>
-        <Text style={styles.section}>Orizzontale</Text>
-        <Text>Offset: {formatMm(result.horizontal.offset)}</Text>
-        <Text>Angolarità: {formatPer100(result.horizontal.angularityPer100)}</Text>
+        <Text style={styles.title}>{t('report.title')}</Text>
+        <Text>
+          {t('report.machine')}: {machine.name}
+        </Text>
+        {saved ? (
+          <Text>
+            {t('report.date')}: {fmt.dateTime(saved.createdAt)}
+          </Text>
+        ) : null}
+        {saved ? (
+          <Text>
+            {t('report.phase')}: {t(`phase.${saved.phase}`)}
+          </Text>
+        ) : null}
+        <Text>
+          {t('report.method')}: {t('method.reverse_dial')}
+        </Text>
+        <Text>
+          {t('report.speed')}: {t('common.rpm', { rpm: measurement.rpm })}
+        </Text>
+        <Text>
+          {t('report.outcome')}: {fmt.grade(evaluation.overall)}
+        </Text>
+        {(['vertical', 'horizontal'] as const).map((plane) => (
+          <Text key={plane} style={styles.section}>
+            {t(`plane.${plane}`)}: {fmt.reading(result[plane].offset)} ·{' '}
+            {fmt.angularity(result[plane].angularityPer100)}
+          </Text>
+        ))}
 
-        <Text style={styles.label}>Tecnico</Text>
+        <Text style={styles.label}>{t('report.technician')}</Text>
         <TextInput
           testID="technician"
-          accessibilityLabel="Tecnico"
+          accessibilityLabel={t('report.technician')}
           style={styles.input}
           value={technician}
           onChangeText={setTechnician}
-          placeholder="Nome e cognome"
+          placeholder={t('report.technicianPlaceholder')}
         />
-        <Text style={styles.label}>Note (facoltative)</Text>
+        <Text style={styles.label}>{t('report.notes')}</Text>
         <TextInput
           testID="notes"
-          accessibilityLabel="Note"
+          accessibilityLabel={t('report.notes')}
           style={[styles.input, styles.notes]}
           value={notes}
           onChangeText={setNotes}
-          placeholder="Es. stato del giunto, interventi eseguiti"
+          placeholder={t('report.notesPlaceholder')}
           multiline
         />
 
@@ -95,12 +117,10 @@ export default function ReportScreen({ route }: ScreenProps<'Report'>) {
           {busy ? (
             <ActivityIndicator color="white" />
           ) : (
-            <Text style={styles.buttonText}>Crea PDF e condividi</Text>
+            <Text style={styles.buttonText}>{t('report.share')}</Text>
           )}
         </TouchableOpacity>
-        <Text style={styles.hint}>
-          Dal menu di condivisione puoi inviarlo via mail, salvarlo in File o stamparlo.
-        </Text>
+        <Text style={styles.hint}>{t('report.shareHint')}</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
