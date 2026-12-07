@@ -1,24 +1,25 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import type { ParsedForm } from '../features/alignment/form';
+
 export type Machine = {
   id: string;
   name: string;
   type: string;
 };
 
-/** Valori ancora inseriti a mano: verranno sostituiti dalle letture dei comparatori. */
-export type ManualReading = {
+/** Misure valide pronte per il motore di calcolo. */
+export type Measurement = {
   machine: Machine;
-  offset: string;
-  angular: string;
+  measurement: ParsedForm;
 };
 
 export type RootStackParamList = {
   Home: undefined;
   MachineDetail: { machine: Machine };
   Alignment: { machine: Machine };
-  Results: ManualReading;
-  Report: ManualReading;
+  Results: Measurement;
+  Report: Measurement;
   Settings: undefined;
 };
 
