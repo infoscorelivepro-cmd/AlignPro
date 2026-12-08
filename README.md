@@ -48,8 +48,12 @@ Convenzioni (vedi `src/engine/types.ts` e `src/engine/reverseDial.ts`):
 - correzione verticale positiva = aggiungere spessori; orizzontale positiva = spostare verso ore 9;
 - angolarità in mm ogni 100 mm; controllo di validità alto + basso = sinistra + destra.
 
-La tabella delle tolleranze (`src/engine/tolerances.ts`) è indicativa, per giunti flessibili
-corti. I valori del costruttore hanno la precedenza.
+Il motore è confrontato con formule ed esempi risolti pubblicati (PRÜFTECHNIK/LUDECA,
+"A Practical Guide to Shaft Alignment"; PRÜFTECHNIK "Engineer's Guide"; guida "Reverse Rim
+Dial Indicator Alignment"): vedi `src/engine/__tests__/publishedExamples.test.ts`.
+
+La tabella delle tolleranze (`src/engine/tolerances.ts`) è quella pubblicata per giunti
+flessibili corti (Bloch 2004, PRÜFTECHNIK 2002). I valori del costruttore hanno la precedenza.
 
 ## Dati sul dispositivo
 Macchine e allineamenti sono salvati in SQLite (`alignpro.db`) sul telefono, senza bisogno di rete.
