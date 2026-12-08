@@ -7,14 +7,14 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.alignpro.app",
+      "bundleIdentifier": "com.montescuro.alignpro",
       "config": {
         "usesNonExemptEncryption": false
       },
       "infoPlist": {}
     },
     "android": {
-      "package": "com.alignpro.app",
+      "package": "com.montescuro.alignpro",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B3F75"
