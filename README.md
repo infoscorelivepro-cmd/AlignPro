@@ -69,3 +69,12 @@ Le Impostazioni permettono di scegliere la lingua (quella del telefono, italiano
 Il motore e il database lavorano sempre in mm: l'unità scelta cambia solo i campi e i testi mostrati.
 Per aggiungere una lingua basta un nuovo file in `src/i18n/` con le stesse chiavi di `it.ts`
 (TypeScript segnala le chiavi mancanti) e la sua registrazione in `src/i18n/index.ts`.
+
+## Versioni di prova (EAS)
+Configurazione in `eas.json`. Numero di build gestito da EAS (`appVersionSource: remote`, `autoIncrement`).
+```bash
+npx eas-cli init                                   # una volta: collega il progetto all'account Expo
+npx eas-cli build -p ios --profile production --auto-submit       # build iOS e invio a TestFlight
+npx eas-cli build -p android --profile preview                    # APK da installare direttamente
+npx eas-cli build -p android --profile production --auto-submit   # AAB su Google Play, test interno
+```
