@@ -10,7 +10,8 @@
       "bundleIdentifier": "com.alignpro.app",
       "config": {
         "usesNonExemptEncryption": false
-      }
+      },
+      "infoPlist": {}
     },
     "android": {
       "package": "com.alignpro.app",
@@ -38,6 +39,12 @@
         }
       ]
     ],
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "extra": {
+      "eas": {
+        "projectId": "30fc2ff5-51a6-4c84-b4c7-635f7b98dfde"
+      }
+    },
+    "owner": "maxnapol17"
   }
 }
