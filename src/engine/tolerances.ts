@@ -2,18 +2,21 @@ import type { AlignmentResult, Plane } from './types';
 import { MM_PER_MIL } from './units';
 
 /**
- * Tabella indicativa per giunti flessibili corti, in unità imperiali come viene
- * comunemente pubblicata (offset in mils, angolarità in mils/pollice).
+ * Tabella per giunti flessibili corti, in unità imperiali come viene pubblicata
+ * (offset in mils, angolarità in mils/pollice). Valori verificati il 2026-12-08 su:
+ * - H. Bloch, "Update your shaft-alignment knowledge" (2004), Tabella 1;
+ * - "Shaft-alignment tolerances (short couplings)", NE Spintech;
+ * - PRÜFTECHNIK, "Suggested alignment tolerance table" (2002): stessi offset;
+ *   angolarità data come gap per 10 pollici di diametro (10 mils/10" = 1,0 mil/").
  * I valori del costruttore della macchina o del giunto hanno sempre la precedenza.
- * Da confermare prima dell'uso in produzione.
  */
 const IMPERIAL_TABLE = [
-  { rpm: 600, offsetExcellent: 5.0, offsetAcceptable: 9.0, angExcellent: 0.5, angAcceptable: 1.0 },
-  { rpm: 900, offsetExcellent: 3.0, offsetAcceptable: 6.0, angExcellent: 0.4, angAcceptable: 0.7 },
-  { rpm: 1200, offsetExcellent: 2.5, offsetAcceptable: 4.0, angExcellent: 0.3, angAcceptable: 0.5 },
-  { rpm: 1800, offsetExcellent: 2.0, offsetAcceptable: 3.0, angExcellent: 0.2, angAcceptable: 0.3 },
-  { rpm: 3600, offsetExcellent: 1.0, offsetAcceptable: 1.5, angExcellent: 0.1, angAcceptable: 0.2 },
-  { rpm: 7200, offsetExcellent: 0.5, offsetAcceptable: 1.0, angExcellent: 0.05, angAcceptable: 0.1 },
+  { rpm: 600, offsetExcellent: 5.0, offsetAcceptable: 9.0, angExcellent: 1.0, angAcceptable: 1.5 },
+  { rpm: 900, offsetExcellent: 3.0, offsetAcceptable: 6.0, angExcellent: 0.7, angAcceptable: 1.0 },
+  { rpm: 1200, offsetExcellent: 2.5, offsetAcceptable: 4.0, angExcellent: 0.5, angAcceptable: 0.8 },
+  { rpm: 1800, offsetExcellent: 2.0, offsetAcceptable: 3.0, angExcellent: 0.3, angAcceptable: 0.5 },
+  { rpm: 3600, offsetExcellent: 1.0, offsetAcceptable: 1.5, angExcellent: 0.2, angAcceptable: 0.3 },
+  { rpm: 7200, offsetExcellent: 0.5, offsetAcceptable: 1.0, angExcellent: 0.1, angAcceptable: 0.2 },
 ] as const;
 
 export type Tolerance = {
